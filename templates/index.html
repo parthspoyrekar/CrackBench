@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrackBench | Ethical Brute-Force Awareness Simulator</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #111827;
+    --border: #1f2937;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --cyan: #38bdf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+  header {
+    padding: 20px 32px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    background: #0f172a;
+  }
+  header h1 { margin: 0; font-size: 1.4rem; color: var(--cyan); letter-spacing: 0.5px; }
+  .badge {
+    background: rgba(56,189,248,0.15); color: var(--cyan);
+    padding: 6px 12px; border-radius: 999px; font-size: 0.8rem;
+    border: 1px solid rgba(56,189,248,0.35);
+  }
+  .container { max-width: 1200px; margin: 24px auto; padding: 0 20px; }
+  .ethics-banner {
+    background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.35);
+    color: #fcd34d; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px;
+    font-size: 0.9rem;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+  @media(max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin-bottom: 20px;
+  }
+  .card h2 { margin-top: 0; font-size: 1.05rem; color: #f3f4f6; border-left: 3px solid var(--cyan); padding-left: 10px; }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
+  input[type="text"], select, textarea {
+    width: 100%; padding: 10px 12px; background: #0b1120; color: var(--text);
+    border: 1px solid #374151; border-radius: 8px; font-size: 0.95rem;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .preset-btn {
+    background: #1e293b; color: var(--cyan); border: 1px solid #334155;
+    padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.78rem;
+  }
+  .preset-btn:hover { background: #334155; }
+  button.run-btn {
+    width: 100%; margin-top: 18px; padding: 12px;
+    background: linear-gradient(90deg, #0284c7, #2563eb);
+    color: white; font-weight: 700; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 1rem; letter-spacing: 0.5px;
+  }
+  button.run-btn:hover { opacity: 0.92; }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
+  .stat-box {
+    background: #0b1120; border: 1px solid #1f2937; border-radius: 8px; padding: 12px;
+  }
+  .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+  .stat-value { font-size: 1.15rem; font-weight: 700; margin-top: 4px; word-break: break-all; }
+  .status-cracked { color: var(--red); }
+  .status-safe { color: var(--green); }
+  .hash-box {
+    font-family: Consolas, monospace; font-size: 0.78rem; color: #93c5fd;
+    background: #0b1120; padding: 10px; border-radius: 6px; border: 1px solid #1f2937;
+    word-break: break-all; margin-top: 8px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #1f2937; text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+  .match-row { background: rgba(239,68,68,0.15); color: #fca5a5; font-weight: 600; }
+  .tips-list { margin: 0; padding-left: 18px; line-height: 1.7; font-size: 0.9rem; }
+  .meter-wrap { margin-top: 10px; }
+  .meter-bar { height: 8px; background: #1f2937; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .meter-fill { height: 100%; }
+  .footer-note { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 28px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#128737;&#65039; CrackBench &mdash; Brute-Force Awareness Simulator</h1>
+  <span class="badge">Ethical Hacking Education Sandbox</span>
+</header>
+
+<div class="container">
+  <div class="ethics-banner">
+    <strong>Educational Use Only:</strong> All attacks run locally against hashes of test passwords you enter. No external systems are targeted.
+  </div>
+
+  <div class="grid">
+    <!-- Left: Control Panel -->
+    <div>
+      <div class="card">
+        <h2>Simulation Control Panel</h2>
+        <form method="POST" id="simForm">
+          <label>Test Target Password (Dummy Credential)</label>
+          <input type="text" name="target_password" id="targetPwd" value="{{ form_data.target_password }}" required placeholder="e.g. admin123 or 4829">
+
+          <div class="presets">
+            <span class="preset-btn" onclick="setPreset('admin123','dictionary','digits')">Weak: admin123</span>
+            <span class="preset-btn" onclick="setPreset('4829','bruteforce','digits')">PIN: 4829</span>
+            <span class="preset-btn" onclick="setPreset('cat','bruteforce','lowercase')">Short: cat</span>
+            <span class="preset-btn" onclick="setPreset('Tr0ub4dor&3#9x!','dictionary','digits')">Strong Example</span>
+          </div>
+
+          <label>Hashing Algorithm (Simulated Database Leak)</label>
+          <select name="algo">
+            <option value="sha256" {% if form_data.algo == 'sha256' %}selected{% endif %}>SHA-256 (Default Demo)</option>
+            <option value="md5" {% if form_data.algo == 'md5' %}selected{% endif %}>MD5 (Legacy/Weak)</option>
+            <option value="sha1" {% if form_data.algo == 'sha1' %}selected{% endif %}>SHA-1</option>
+          </select>
+
+          <label>Attack Simulation Mode</label>
+          <select name="mode" id="modeSelect">
+            <option value="dictionary" {% if form_data.mode == 'dictionary' %}selected{% endif %}>Dictionary Attack (Wordlist + Leet Mutations)</option>
+            <option value="bruteforce" {% if form_data.mode == 'bruteforce' %}selected{% endif %}>Brute-Force (Character Keyspace)</option>
+          </select>
+
+          <label>Brute-Force Charset (Used in Brute-Force Mode)</label>
+          <select name="charset">
+            <option value="digits" {% if form_data.charset == 'digits' %}selected{% endif %}>Digits (0-9) &mdash; up to 5 chars fast</option>
+            <option value="lowercase" {% if form_data.charset == 'lowercase' %}selected{% endif %}>Lowercase (a-z) &mdash; up to 4 chars fast</option>
+            <option value="alphanumeric" {% if form_data.charset == 'alphanumeric' %}selected{% endif %}>Alphanumeric (0-9, a-z) &mdash; up to 3 chars fast</option>
+          </select>
+
+          <label>Custom Dictionary Words (Optional, one per line)</label>
+          <textarea name="custom_words" placeholder="companyname&#10;myproject">{{ form_data.custom_words }}</textarea>
+
+          <button type="submit" class="run-btn">&#9654; Run Ethical Attack Simulation</button>
+        </form>
+      </div>
+
+      {% if strength %}
+      <div class="card">
+        <h2>Password Strength Telemetry</h2>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-label">Entropy</div>
+            <div class="stat-value">{{ strength.entropy }} bits</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Rating</div>
+            <div class="stat-value status-{{ 'cracked' if strength.color in ['danger','warning'] else 'safe' }}">{{ strength.label }}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Online Crack Est. (10k/s)</div>
+            <div class="stat-value">{{ strength.online_time }}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Offline GPU Est. (1B/s)</div>
+            <div class="stat-value">{{ strength.offline_time }}</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right: Results & Trace -->
+    <div>
+      {% if result %}
+      <div class="card">
+        <h2>Simulation Outcome</h2>
+        {% if result.error %}
+          <p class="status-cracked">&#9888;&#65039; {{ result.error }}</p>
+        {% else %}
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-label">Result</div>
+              <div class="stat-value {{ 'status-cracked' if result.cracked else 'status-safe' }}">
+                {{ '❌ PASSWORD CRACKED' if result.cracked else '✅ NOT CRACKED' }}
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Recovered Password</div>
+              <div class="stat-value">{{ result.cracked_password if result.cracked else '—' }}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Attempts Made</div>
+              <div class="stat-value">{{ result.attempts }} / {{ result.total_tested }}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Time Elapsed / Rate</div>
+              <div class="stat-value">{{ result.elapsed }}s ({{ result.rate }} H/s)</div>
+            </div>
+          </div>
+
+          {% if result.capped %}
+          <p style="color:#f59e0b; font-size:0.85rem; margin-top:10px;">Safety cap reached (500,000 attempts) for this classroom demo. In real attacks GPUs test billions/sec.</p>
+          {% endif %}
+
+          <div class="stat-label" style="margin-top:14px;">Target Hash ({{ result.algo|upper }})</div>
+          <div class="hash-box">{{ result.target_hash }}</div>
+
+          <h2 style="margin-top:20px;">Attack Trace (Sample Attempts)</h2>
+          <table>
+            <thead>
+              <tr><th>#</th><th>Candidate Tested</th><th>Hash Prefix</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {% for row in result.trace %}
+              <tr class="{{ 'match-row' if row.match else '' }}">
+                <td>{{ row.attempt }}</td>
+                <td>{{ row.candidate }}</td>
+                <td><code>{{ row.hash_preview }}</code></td>
+                <td>{{ 'MATCH' if row.match else 'Fail' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="card">
+        <h2>Awaiting Simulation</h2>
+        <p style="color:var(--muted);">Enter a dummy password on the left or click a preset, then run the simulation to see brute-force behavior, hash comparison, and crack-time telemetry.</p>
+      </div>
+      {% endif %}
+
+      {% if mitigations %}
+      <div class="card">
+        <h2>Defense & Mitigation Recommendations</h2>
+        <ul class="tips-list">
+          {% for tip in mitigations %}
+          <li>{{ tip }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="card">
+        <h2>Recent Simulation History</h2>
+        {% if history %}
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Masked Target</th><th>Algo</th><th>Mode</th><th>Status</th><th>Attempts</th></tr>
+          </thead>
+          <tbody>
+            {% for h in history %}
+            <tr>
+              <td>{{ h.time }}</td>
+              <td>{{ h.target_masked }}</td>
+              <td>{{ h.algo|upper }}</td>
+              <td>{{ h.mode }}</td>
+              <td class="{{ 'status-cracked' if h.cracked else 'status-safe' }}">{{ 'Cracked' if h.cracked else 'Safe' }}</td>
+              <td>{{ h.attempts }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="color:var(--muted); font-size:0.9rem;">No simulations logged yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">CrackBench Capstone Project &bull; Ethical Hacking Awareness &bull; Local Sandbox Simulation</div>
+</div>
+
+<script>
+function setPreset(pwd, mode, charset) {
+  document.getElementById('targetPwd').value = pwd;
+  document.getElementById('modeSelect').value = mode;
+  document.querySelector('select[name="charset"]').value = charset;
+}
+</script>
+</body>
+</html>
